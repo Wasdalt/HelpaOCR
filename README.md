@@ -68,6 +68,7 @@ ProjectX/
 └── ProjectX/
     ├── App.axaml(.cs)                  # Точка входа, Mutex, режим меню / --capture, AppConfig
     ├── Models/
+    │   ├── GnomeKeybindingManager.cs   # Авторегистрация хоткея в GNOME (gsettings)
     │   ├── ImageCropper.cs             # Состояние изображения и распознанного текста
     │   ├── ProjectPathProvider.cs      # Пути к Assets, ScriptPy, .venv и appconfig.json
     │   ├── Screen/ScreenManager.cs     # Информация о мониторах и масштабе
@@ -201,9 +202,11 @@ ProjectX/
   Categories=Utility;Graphics;
   StartupWMClass=HelpaOCR
   ```
-- **Горячие клавиши** (*Настройки GNOME → Клавиатура → Комбинации клавиш*):
-  - Меню приложения: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR`
-  - Быстрый захват: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR --capture`
+- **Горячие клавиши:**
+  - В GNOME комбинацию можно задать прямо в приложении (**Настройки → Комбинация запуска → Сохранить**) — она автоматически регистрируется через `gsettings` в слоте `.../custom-keybindings/helpaocr/` на запуск `HelpaOCR --capture`.
+  - Либо вручную (*Настройки GNOME → Клавиатура → Комбинации клавиш*):
+    - Меню приложения: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR`
+    - Быстрый захват: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR --capture`
 
 ---
 

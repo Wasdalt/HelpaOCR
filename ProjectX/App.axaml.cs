@@ -1,12 +1,14 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using ProjectX.Models;
+using ProjectX.Models.Screen;
 using ProjectX.ViewModels.Page;
 using ProjectX.ViewModels.Page.RealizationOCR;
 using ProjectX.Views;
@@ -47,28 +49,42 @@ public class App : Application
 
             if (immediateCapture)
             {
-                if (!_platform.RequiresRegionSelectionOverlay)
+                try
                 {
-                    try
+                    if (!_platform.RequiresRegionSelectionOverlay)
                     {
                         string screenshotPath = _platform.CaptureDirectScreenshot();
-                        var vm = new SecondWindowViewModel();
-                        vm.ImageCropper.ImageCropperFromBindingPath = screenshotPath;
-                        vm.NavigateToPage<OCRPage>();
-                        var win = new SecondWindow { DataContext = vm };
-                        desktop.MainWindow = win;
-                        win.Show();
+                        OpenCaptureOcrWindow(desktop, screenshotPath);
                     }
-                    catch (OperationCanceledException)
+                    else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
                     {
-                        ServiceLocator.ShutdownService.Shutdown();
-                        return;
+                        string screenshotPath = _platform.CaptureDirectScreenshot();
+                        using var bmp = new Avalonia.Media.Imaging.Bitmap(screenshotPath);
+                        var primary = ScreenManager.Instance.GetPrimaryScreen();
+                        bool isAlreadyCroppedFragment = primary != null &&
+                            bmp.PixelSize.Width < primary.Bounds.Width * 0.85 &&
+                            bmp.PixelSize.Height < primary.Bounds.Height * 0.85;
+
+                        if (isAlreadyCroppedFragment)
+                        {
+                            OpenCaptureOcrWindow(desktop, screenshotPath);
+                        }
+                        else
+                        {
+                            var windows = _platform.CreateWindowsFromScreenshot(screenshotPath);
+                            desktop.MainWindow = windows.FirstOrDefault();
+                        }
+                    }
+                    else
+                    {
+                        var windows = _platform.CreateWindowsAsync();
+                        desktop.MainWindow = windows.FirstOrDefault();
                     }
                 }
-                else
+                catch (OperationCanceledException)
                 {
-                    var windows = _platform.CreateWindowsAsync();
-                    desktop.MainWindow = windows.FirstOrDefault();
+                    ServiceLocator.ShutdownService.Shutdown();
+                    return;
                 }
             }
             else
@@ -87,6 +103,16 @@ public class App : Application
         Console.CancelKeyPress += OnCancelKeyPress;
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void OpenCaptureOcrWindow(IClassicDesktopStyleApplicationLifetime desktop, string screenshotPath)
+    {
+        var vm = new SecondWindowViewModel();
+        vm.ImageCropper.ImageCropperFromBindingPath = screenshotPath;
+        vm.NavigateToPage<OCRPage>();
+        var win = new SecondWindow { DataContext = vm };
+        desktop.MainWindow = win;
+        win.Show();
     }
 
     private void OnProcessExit(object? sender, EventArgs e)

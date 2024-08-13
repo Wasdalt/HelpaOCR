@@ -325,9 +325,9 @@ namespace ProjectX.ViewModels.Page;
 
 public class SettingsKey : ViewModelBase
 {
-    private HashSet<Key> _pressedKeys; // Хранит зажатые клавиши
+    private readonly List<Key> _pressedKeys = new();
     private bool _isRecordingKeys;
-    private bool _isCombinationComplete; // Флаг для завершения комбинации
+    private bool _isCombinationComplete;
     private string _launchKeyCombination;
 
     public string LaunchKeyCombination
@@ -344,58 +344,63 @@ public class SettingsKey : ViewModelBase
 
     public SettingsKey()
     {
-        _pressedKeys = new HashSet<Key>();
-        _isRecordingKeys = false;
-        _isCombinationComplete = false; // Инициализация флага
         _launchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
-
         ClearKeyCombinationCommand = ReactiveCommand.Create(ClearKeyCombination);
     }
 
     public void OnTextBoxGotFocus()
     {
+        _pressedKeys.Clear();
         _isRecordingKeys = true;
-        _isCombinationComplete = false; // Сбрасываем флаг при начале записи
-
-        if (string.IsNullOrEmpty(_launchKeyCombination))
-        {
-            _launchKeyCombination = string.Empty;
-        }
+        _isCombinationComplete = !string.IsNullOrEmpty(_launchKeyCombination);
     }
 
     public void OnTextBoxLostFocus()
     {
+        _isRecordingKeys = false;
+        _pressedKeys.Clear();
         if (!_isCombinationComplete)
         {
-            ResetKeyRecording(); // Если комбинация не завершена, сбрасываем
+            LaunchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
         }
-        // Если комбинация завершена, фокус потерян, но комбинация не сбрасывается
     }
 
     public void OnTextBoxKeyDown(KeyEventArgs e)
     {
-        if (_isRecordingKeys && !_isCombinationComplete)
+        if (!_isRecordingKeys)
         {
-            e.Handled = true; // Предотвращаем стандартное поведение клавиш
+            return;
+        }
 
-            if (_pressedKeys.Contains(e.Key))
-                return;
+        e.Handled = true;
 
-            // Проверяем, является ли клавиша модификатором
-            if (_pressedKeys.Count == 0 && !IsModifierKey(e.Key))
-            {
-                return; // Игнорируем, если первая клавиша не модификатор
-            }
+        if (e.Key == Key.Escape)
+        {
+            ResetKeyRecording();
+            return;
+        }
 
+        if (_isCombinationComplete)
+        {
+            _pressedKeys.Clear();
+            _isCombinationComplete = false;
+        }
+
+        if (_pressedKeys.Count == 0 && !IsModifierKey(e.Key))
+        {
+            return;
+        }
+
+        if (!_pressedKeys.Contains(e.Key))
+        {
             _pressedKeys.Add(e.Key);
             UpdateKeyCombination();
+        }
 
-            if (_pressedKeys.Count == 3)
-            {
-                // Фиксируем комбинацию после 3 клавиш и останавливаем запись
-                _isCombinationComplete = true;
-                _isRecordingKeys = false; // Останавливаем запись
-            }
+        if (!IsModifierKey(e.Key))
+        {
+            _isCombinationComplete = true;
+            _isRecordingKeys = false;
         }
     }
 
@@ -403,51 +408,32 @@ public class SettingsKey : ViewModelBase
     {
         if (_isCombinationComplete)
         {
-            return; // Игнорируем отпускание клавиш, если комбинация завершена
+            return;
         }
 
-        if (_pressedKeys.Contains(e.Key))
+        if (_pressedKeys.Remove(e.Key))
         {
-            _pressedKeys.Remove(e.Key);
             UpdateKeyCombination();
-        }
-
-        if (_pressedKeys.Count == 0 && !string.IsNullOrEmpty(LaunchKeyCombination))
-        {
-            SaveKeyCombination();
         }
     }
 
     private void UpdateKeyCombination()
     {
-        var keyCombinationBuilder = new StringBuilder();
-
-        foreach (var key in _pressedKeys)
-        {
-            if (keyCombinationBuilder.Length > 0)
-            {
-                keyCombinationBuilder.Append(" + ");
-            }
-
-            keyCombinationBuilder.Append(key.ToString());
-        }
-
-        LaunchKeyCombination = keyCombinationBuilder.ToString();
+        LaunchKeyCombination = string.Join(" + ", _pressedKeys.Select(k => k.ToString()));
     }
 
     public void ResetKeyRecording()
     {
         _pressedKeys.Clear();
         _isRecordingKeys = false;
-        _isCombinationComplete = false; // Сбрасываем флаг завершения комбинации
+        _isCombinationComplete = true;
         LaunchKeyCombination = string.Empty;
     }
 
     public void SaveKeyCombination()
     {
-            AppConfig.Instance.SetLaunchKeyCombination(_launchKeyCombination);
-            // Если нужно, можно обновить TextBox на основе сохраненного значения
-            LaunchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
+        AppConfig.Instance.SetLaunchKeyCombination(_launchKeyCombination);
+        LaunchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
     }
 
     private void ClearKeyCombination()
@@ -455,12 +441,12 @@ public class SettingsKey : ViewModelBase
         ResetKeyRecording();
     }
 
-    // Метод для проверки, является ли клавиша модификатором
-    private bool IsModifierKey(Key key)
+    private static bool IsModifierKey(Key key)
     {
         return key == Key.LeftShift || key == Key.RightShift ||
                key == Key.LeftCtrl || key == Key.RightCtrl ||
-               key == Key.LeftAlt || key == Key.RightAlt;
+               key == Key.LeftAlt || key == Key.RightAlt ||
+               key == Key.LWin || key == Key.RWin;
     }
 }
 
@@ -639,6 +625,22 @@ public class SecondWindowViewModel : PageViewModelBase
             ImageCropper.Text = string.Empty;
             _ = StartOcRecognition();
         }
+
+        if (GnomeKeybindingManager.IsSupported())
+        {
+            bool synced = GnomeKeybindingManager.SyncShortcut(AppConfig.Instance.LaunchKeyCombination, out string? hotkeyError);
+            if (!synced && !string.IsNullOrEmpty(hotkeyError))
+            {
+                StatusMessage = $"Настройки сохранены, но хоткей не зарегистрирован: {hotkeyError}";
+                return;
+            }
+
+            StatusMessage = string.IsNullOrWhiteSpace(AppConfig.Instance.LaunchKeyCombination)
+                ? "Настройки сохранены (горячая клавиша GNOME удалена)."
+                : "Настройки сохранены (горячая клавиша GNOME обновлена).";
+            return;
+        }
+
         StatusMessage = "Настройки сохранены.";
     }
 
