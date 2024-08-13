@@ -1,5 +1,5 @@
 <Window
-    Icon="/Assets/avalonia-logo.ico"
+    Icon="/Assets/helpaocr.ico"
     Title="HelpaOCR"
     d:DesignHeight="450"
     d:DesignWidth="800"

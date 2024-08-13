@@ -1,7 +1,7 @@
 <Window
     Background="#171717"
     Height="450"
-    Icon="/Assets/avalonia-logo.ico"
+    Icon="/Assets/helpaocr.ico"
     MinHeight="370"
     MinWidth="625"
     Title="HelpaOCR"

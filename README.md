@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="ProjectX/Assets/helpaocr.png" width="96" alt="HelpaOCR" />
+
 # HelpaOCR
 
 **Кроссплатформенное настольное приложение для быстрого захвата фрагментов экрана и локального распознавания текста (OCR).**
@@ -60,13 +62,16 @@
 - **OCR-пайплайн:** Python 3, `OpenCV`, `NumPy`, `pytesseract`, `Pillow`, `Tesseract OCR`
 
 ```text
-ProjectX/
+HelpaOCR/
 ├── README.md
 ├── ProjectX.sln
 ├── docs/
 │   └── images/                         # Скриншоты для README
 └── ProjectX/
     ├── App.axaml(.cs)                  # Точка входа, Mutex, режим меню / --capture, AppConfig
+    ├── Assets/
+    │   ├── helpaocr.png                # Иконка приложения и ярлыка (Linux)
+    │   └── helpaocr.ico                # Иконка окон и exe (Windows / Avalonia)
     ├── Models/
     │   ├── GnomeKeybindingManager.cs   # Авторегистрация хоткея в GNOME (gsettings)
     │   ├── ImageCropper.cs             # Состояние изображения и распознанного текста
@@ -196,8 +201,8 @@ ProjectX/
   Type=Application
   Name=HelpaOCR
   Comment=Захват экрана и распознавание текста (OCR)
-  Exec=/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR
-  Icon=/path/to/ProjectX/ProjectX/Assets/text-recognising.png
+  Exec=/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR
+  Icon=/path/to/HelpaOCR/ProjectX/Assets/helpaocr.png
   Terminal=false
   Categories=Utility;Graphics;
   StartupWMClass=HelpaOCR
@@ -205,8 +210,8 @@ ProjectX/
 - **Горячие клавиши:**
   - В GNOME комбинацию можно задать прямо в приложении (**Настройки → Комбинация запуска → Сохранить**) — она автоматически регистрируется через `gsettings` в слоте `.../custom-keybindings/helpaocr/` на запуск `HelpaOCR --capture`.
   - Либо вручную (*Настройки GNOME → Клавиатура → Комбинации клавиш*):
-    - Меню приложения: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR`
-    - Быстрый захват: `/path/to/ProjectX/ProjectX/bin/Debug/net8.0/HelpaOCR --capture`
+    - Меню приложения: `/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR`
+    - Быстрый захват: `/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR --capture`
 
 ---
 

@@ -2,7 +2,7 @@
     Background="#171717"
     CanResize="False"
     Height="385"
-    Icon="/Assets/avalonia-logo.ico"
+    Icon="/Assets/helpaocr.ico"
     Title="HelpaOCR"
     Width="420"
     WindowStartupLocation="CenterScreen"
