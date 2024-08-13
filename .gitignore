@@ -16,6 +16,6 @@ obj/
 
 # Runtime config & temporary captures
 appconfig.json
-ProjectX/Assets/screenshot*.png
-ProjectX/Assets/screenshot*.bmp
-ProjectX/Assets/clipboard_*.png
+HelpaOCR/Assets/screenshot*.png
+HelpaOCR/Assets/screenshot*.bmp
+HelpaOCR/Assets/clipboard_*.png

@@ -1,0 +1,127 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="HelpaOCR.ViewModels.Page.RealizationOCR.OCRPage"
+    x:DataType="page:SecondWindowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:page="clr-namespace:HelpaOCR.ViewModels.Page"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="TextBox:pointerover">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="TextBox:focused">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="TextBox.transparent">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="TextBox.transparent:pointerover">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="TextBox.transparent:focused">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+    <Grid
+        Background="#171717"
+        ColumnDefinitions="20, 1*, 1*, 1*, 20"
+        RowDefinitions="20, 1*, 20, Auto, 20">
+
+        <Grid
+            Grid.Column="1"
+            Grid.ColumnSpan="3"
+            Grid.Row="1">
+
+            <Border
+                Background="#252526"
+                BorderBrush="#FF565656"
+                BorderThickness="3"
+                CornerRadius="3">
+                <TextBox
+                    FontSize="18"
+                    Text="{Binding ImageCropper.Text}"
+                    TextWrapping="Wrap">
+                    <TextBox.Styles>
+                        <Style Selector="Border:pointerover">
+                            <Setter Property="Background" Value="#252526" />
+                        </Style>
+
+                        <Style Selector="Border:pressed">
+                            <Setter Property="Background" Value="#252526" />
+                        </Style>
+                        <Style Selector="Border">
+                            <Setter Property="Background" Value="#252526" />
+                        </Style>
+                    </TextBox.Styles>
+                </TextBox>
+            </Border>
+        </Grid>
+
+        <Grid
+            ColumnDefinitions="Auto, *, Auto"
+            Grid.Column="1"
+            Grid.ColumnSpan="3"
+            Grid.Row="3">
+            <Button
+                Background="#FF393939"
+                Command="{Binding ShowImageTabCommand}"
+                Content="Изображение"
+                FontSize="16"
+                Foreground="#FFE8E8E8"
+                Grid.Column="0"
+                IsVisible="{Binding HasImage}" />
+
+            <StackPanel
+                Grid.Column="2"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="10">
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding CopyTextToClipboardCommand}"
+                    Content="Копировать"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding OpenSaveTextFileCommand}"
+                    Content="Сохранить как..."
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding SaveToMyDocumentsCommand}"
+                    Content="Сохранить"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
+            Grid.Column="1"
+            Grid.ColumnSpan="3"
+            Grid.Row="1"
+            IsVisible="{Binding IsBusy}">
+            <Border
+                Background="#252526"
+                BorderBrush="#FF565656"
+                BorderThickness="3"
+                CornerRadius="3">
+                <TextBlock
+                    FontSize="24"
+                    Foreground="White"
+                    HorizontalAlignment="Center"
+                    Text="Загрузка..."
+                    VerticalAlignment="Center" />
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="ProjectX/Assets/helpaocr.png" width="96" alt="HelpaOCR" />
+<img src="HelpaOCR/Assets/helpaocr.png" width="96" alt="HelpaOCR" />
 
 # HelpaOCR
 
@@ -64,10 +64,10 @@
 ```text
 HelpaOCR/
 ├── README.md
-├── ProjectX.sln
+├── HelpaOCR.sln
 ├── docs/
 │   └── images/                         # Скриншоты для README
-└── ProjectX/
+└── HelpaOCR/
     ├── App.axaml(.cs)                  # Точка входа, Mutex, режим меню / --capture, AppConfig
     ├── Assets/
     │   ├── helpaocr.png                # Иконка приложения и ярлыка (Linux)
@@ -131,8 +131,8 @@ HelpaOCR/
 
 2. **Соберите проект и настройте Python-окружение:**
    ```bash
-   dotnet build ProjectX.sln
-   cd ProjectX/bin/Debug/net8.0/ScriptPy
+   dotnet build HelpaOCR.sln
+   cd HelpaOCR/bin/Debug/net8.0/ScriptPy
    python3 -m venv .venv
    .venv/bin/pip install -r requirements.txt
    ```
@@ -140,10 +140,10 @@ HelpaOCR/
 3. **Запуск:**
    ```bash
    # Стартовое меню
-   ./ProjectX/bin/Debug/net8.0/HelpaOCR
+   ./HelpaOCR/bin/Debug/net8.0/HelpaOCR
 
    # Мгновенный захват (удобно повесить на горячую клавишу)
-   ./ProjectX/bin/Debug/net8.0/HelpaOCR --capture
+   ./HelpaOCR/bin/Debug/net8.0/HelpaOCR --capture
    ```
 
 </details>
@@ -155,16 +155,16 @@ HelpaOCR/
    `ScriptPy/main.py` автоматически ищет `tesseract.exe` в `ScriptPy\Tesseract-OCR\tesseract.exe`, `C:\Program Files\Tesseract-OCR\tesseract.exe` или в `PATH`.
 2. Соберите проект и установите Python-зависимости:
    ```powershell
-   dotnet build ProjectX.sln
-   cd ProjectX\bin\Debug\net8.0\ScriptPy
+   dotnet build HelpaOCR.sln
+   cd HelpaOCR\bin\Debug\net8.0\ScriptPy
    python -m venv .venv
    .venv\Scripts\pip install -r requirements.txt
    ```
 3. Запустите:
    ```powershell
-   .\ProjectX\bin\Debug\net8.0\HelpaOCR.exe
+   .\HelpaOCR\bin\Debug\net8.0\HelpaOCR.exe
    # или сразу в режим выделения:
-   .\ProjectX\bin\Debug\net8.0\HelpaOCR.exe --capture
+   .\HelpaOCR\bin\Debug\net8.0\HelpaOCR.exe --capture
    ```
 
 </details>
@@ -178,14 +178,14 @@ HelpaOCR/
    ```
 2. Соберите проект и установите Python-зависимости:
    ```bash
-   dotnet build ProjectX.sln
-   cd ProjectX/bin/Debug/net8.0/ScriptPy
+   dotnet build HelpaOCR.sln
+   cd HelpaOCR/bin/Debug/net8.0/ScriptPy
    python3 -m venv .venv
    .venv/bin/pip install -r requirements.txt
    ```
 3. Запустите приложение:
    ```bash
-   ./ProjectX/bin/Debug/net8.0/HelpaOCR
+   ./HelpaOCR/bin/Debug/net8.0/HelpaOCR
    ```
    При первом снимке откройте **System Settings → Privacy & Security → Screen Recording** и разрешите доступ.
 
@@ -201,8 +201,8 @@ HelpaOCR/
   Type=Application
   Name=HelpaOCR
   Comment=Захват экрана и распознавание текста (OCR)
-  Exec=/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR
-  Icon=/path/to/HelpaOCR/ProjectX/Assets/helpaocr.png
+  Exec=/path/to/HelpaOCR/HelpaOCR/bin/Debug/net8.0/HelpaOCR
+  Icon=/path/to/HelpaOCR/HelpaOCR/Assets/helpaocr.png
   Terminal=false
   Categories=Utility;Graphics;
   StartupWMClass=HelpaOCR
@@ -210,8 +210,8 @@ HelpaOCR/
 - **Горячие клавиши:**
   - В GNOME комбинацию можно задать прямо в приложении (**Настройки → Комбинация запуска → Сохранить**) — она автоматически регистрируется через `gsettings` в слоте `.../custom-keybindings/helpaocr/` на запуск `HelpaOCR --capture`.
   - Либо вручную (*Настройки GNOME → Клавиатура → Комбинации клавиш*):
-    - Меню приложения: `/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR`
-    - Быстрый захват: `/path/to/HelpaOCR/ProjectX/bin/Debug/net8.0/HelpaOCR --capture`
+    - Меню приложения: `/path/to/HelpaOCR/HelpaOCR/bin/Debug/net8.0/HelpaOCR`
+    - Быстрый захват: `/path/to/HelpaOCR/HelpaOCR/bin/Debug/net8.0/HelpaOCR --capture`
 
 ---
 
