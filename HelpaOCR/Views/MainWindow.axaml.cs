@@ -10,14 +10,24 @@ namespace HelpaOCR.Views;
 
 public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
+    private MainWindowViewModel? _subscribedViewModel;
+
     public MainWindow()
     {
         InitializeComponent();
         DataContextChanged += (s, e) =>
         {
+            if (_subscribedViewModel != null)
+            {
+                _subscribedViewModel.RequestClose -= Close;
+                _subscribedViewModel = null;
+            }
+
             if (DataContext is MainWindowViewModel viewModel)
             {
                 viewModel.SubscribeToEvents(this);
+                viewModel.RequestClose += Close;
+                _subscribedViewModel = viewModel;
             }
         };
         this.WhenActivated(d =>

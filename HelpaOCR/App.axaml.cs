@@ -5,8 +5,11 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using HelpaOCR.Models;
 using HelpaOCR.Models.Screen;
 using HelpaOCR.ViewModels.Page;
@@ -18,6 +21,9 @@ namespace HelpaOCR;
 public class App : Application
 {
     private IPlatform _platform = null!;
+    private TrayIcon? _trayIcon;
+    private LinuxTrayIconHost? _linuxTrayHost;
+    private LauncherWindow? _launcherWindow;
     private static Mutex? _mutex;
     private static bool _mutexCreated;
 
@@ -90,7 +96,12 @@ public class App : Application
             else
             {
                 var launcher = new LauncherWindow(_platform);
+                _launcherWindow = launcher;
                 desktop.MainWindow = launcher;
+                if (InitializeTrayIcon(desktop, launcher))
+                {
+                    desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                }
                 launcher.Show();
             }
         }
@@ -115,6 +126,182 @@ public class App : Application
         win.Show();
     }
 
+    public void ExitApplication()
+    {
+        _launcherWindow?.AllowExit();
+        DisposeTrayIcon();
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.Shutdown();
+        }
+        else
+        {
+            ServiceLocator.ShutdownService.Shutdown();
+        }
+    }
+
+    private bool InitializeTrayIcon(IClassicDesktopStyleApplicationLifetime desktop, LauncherWindow launcher)
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) &&
+            InitializeLinuxTrayIcon(desktop, launcher))
+        {
+            return true;
+        }
+
+        try
+        {
+            string iconUri = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                ? "avares://HelpaOCR/Assets/helpaocr.ico"
+                : "avares://HelpaOCR/Assets/helpaocr.png";
+
+            using var iconStream = AssetLoader.Open(new Uri(iconUri));
+            var windowIcon = new WindowIcon(iconStream);
+
+            var captureItem = new NativeMenuItem("Сделать снимок экрана");
+            captureItem.Click += (_, _) => Dispatcher.UIThread.Post(launcher.TriggerCaptureFromTray);
+
+            var clipboardItem = new NativeMenuItem("Из буфера обмена");
+            clipboardItem.Click += (_, _) => Dispatcher.UIThread.Post(launcher.TriggerClipboardFromTray);
+
+            var openImageItem = new NativeMenuItem("Открыть изображение...");
+            openImageItem.Click += (_, _) => Dispatcher.UIThread.Post(launcher.TriggerOpenImageFromTray);
+
+            var openMenuItem = new NativeMenuItem("Открыть меню");
+            openMenuItem.Click += (_, _) => Dispatcher.UIThread.Post(launcher.ShowAndFocus);
+
+            var settingsItem = new NativeMenuItem("Настройки");
+            settingsItem.Click += (_, _) => Dispatcher.UIThread.Post(launcher.TriggerSettingsFromTray);
+
+            var exitItem = new NativeMenuItem("Выход");
+            exitItem.Click += (_, _) => Dispatcher.UIThread.Post(ExitApplication);
+
+            var menu = new NativeMenu
+            {
+                Items =
+                {
+                    captureItem,
+                    clipboardItem,
+                    openImageItem,
+                    new NativeMenuItemSeparator(),
+                    openMenuItem,
+                    settingsItem,
+                    new NativeMenuItemSeparator(),
+                    exitItem
+                }
+            };
+
+            _trayIcon = new TrayIcon
+            {
+                Icon = windowIcon,
+                ToolTipText = "HelpaOCR",
+                Menu = menu,
+                IsVisible = true
+            };
+            _trayIcon.Clicked += (_, _) => Dispatcher.UIThread.Post(launcher.ShowAndFocus);
+
+            TrayIcon.SetIcons(this, new TrayIcons { _trayIcon });
+            desktop.Exit += (_, _) => DisposeTrayIcon();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"TrayIcon unavailable: {ex.Message}");
+            DisposeTrayIcon();
+            return false;
+        }
+    }
+
+    private bool InitializeLinuxTrayIcon(IClassicDesktopStyleApplicationLifetime desktop, LauncherWindow launcher)
+    {
+        try
+        {
+            string iconPath = Path.Combine(Path.GetTempPath(), "helpaocr_tray_icon.png");
+            using (var stream = AssetLoader.Open(new Uri("avares://HelpaOCR/Assets/helpaocr.png")))
+            using (var fs = File.Create(iconPath))
+            {
+                stream.CopyTo(fs);
+            }
+
+            var host = LinuxTrayIconHost.TryStart(iconPath);
+            if (host == null)
+            {
+                return false;
+            }
+
+            host.ActionInvoked += action => Dispatcher.UIThread.Post(() =>
+            {
+                switch (action)
+                {
+                    case "capture":
+                        launcher.TriggerCaptureFromTray();
+                        break;
+                    case "clipboard":
+                        launcher.TriggerClipboardFromTray();
+                        break;
+                    case "open":
+                        launcher.TriggerOpenImageFromTray();
+                        break;
+                    case "show":
+                        launcher.ShowAndFocus();
+                        break;
+                    case "settings":
+                        launcher.TriggerSettingsFromTray();
+                        break;
+                    case "exit":
+                        ExitApplication();
+                        break;
+                }
+            });
+
+            _linuxTrayHost = host;
+            desktop.Exit += (_, _) => DisposeTrayIcon();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void DisposeTrayIcon()
+    {
+        if (_linuxTrayHost != null)
+        {
+            try
+            {
+                _linuxTrayHost.Dispose();
+            }
+            catch
+            {
+                // Игнорируем ошибки остановки процесса трея
+            }
+            finally
+            {
+                _linuxTrayHost = null;
+            }
+        }
+
+        if (_trayIcon == null)
+        {
+            return;
+        }
+
+        try
+        {
+            _trayIcon.IsVisible = false;
+            _trayIcon.Dispose();
+        }
+        catch
+        {
+            // Игнорируем ошибки освобождения нативного трея при выходе
+        }
+        finally
+        {
+            _trayIcon = null;
+        }
+    }
+
     private void OnProcessExit(object? sender, EventArgs e)
     {
         Cleanup();
@@ -127,6 +314,7 @@ public class App : Application
 
     private void Cleanup()
     {
+        DisposeTrayIcon();
         _platform.CleanupAsync();
         if (_mutexCreated && _mutex != null)
         {

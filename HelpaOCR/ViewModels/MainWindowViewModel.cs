@@ -33,6 +33,7 @@ public class MainWindowViewModel : ViewModelBase
     public IPointerEventHandler PointerEventHandler { get; set; }
     private readonly IShutdownService _shutdownService;
     public Interaction<SecondWindowViewModel, bool> ShowDialogForSecondWindow { get; }
+    public event Action? RequestClose;
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
     public ReactiveCommand<Unit, Unit> ShowImageCommand { get; }
     
@@ -95,7 +96,14 @@ public class MainWindowViewModel : ViewModelBase
 
     private void OnCloseCommandExecuted()
     {
-        _shutdownService.Shutdown();
+        if (RequestClose != null)
+        {
+            RequestClose.Invoke();
+        }
+        else
+        {
+            _shutdownService.Shutdown();
+        }
     }
 
     public void ResetToDefault()

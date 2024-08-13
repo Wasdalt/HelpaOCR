@@ -5,7 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using HelpaOCR.Models;
@@ -19,6 +22,7 @@ namespace HelpaOCR.Views;
 public partial class LauncherWindow : Window
 {
     private readonly IPlatform _platform;
+    private bool _isExiting;
 
     public LauncherWindow() : this(PlatformFactory.CreatePlatform())
     {
@@ -29,6 +33,57 @@ public partial class LauncherWindow : Window
         _platform = platform;
         InitializeComponent();
         UpdateSubtitle();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
+    }
+
+    public void AllowExit()
+    {
+        _isExiting = true;
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!_isExiting &&
+            Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+            {
+                ShutdownMode: ShutdownMode.OnExplicitShutdown
+            })
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    public void TriggerCaptureFromTray()
+    {
+        _ = RunCaptureAsync(returnToLauncher: false);
+    }
+
+    public void TriggerClipboardFromTray()
+    {
+        _ = RunPasteClipboardAsync(returnToLauncher: false);
+    }
+
+    public void TriggerOpenImageFromTray()
+    {
+        ShowAndFocus();
+        _ = RunOpenImageAsync();
+    }
+
+    public void TriggerSettingsFromTray()
+    {
+        ShowAndFocus();
+        _ = RunSettingsAsync();
     }
 
     private void UpdateSubtitle()
@@ -42,7 +97,12 @@ public partial class LauncherWindow : Window
         SubtitleText.Text = $"{os} · {cfg.OCREngine} ({cfg.OCRLanguage})";
     }
 
-    private async void OnCaptureClick(object? sender, RoutedEventArgs e)
+    private void OnCaptureClick(object? sender, RoutedEventArgs e)
+    {
+        _ = RunCaptureAsync(returnToLauncher: true);
+    }
+
+    private async Task RunCaptureAsync(bool returnToLauncher)
     {
         StatusText.Text = string.Empty;
         Hide();
@@ -54,7 +114,7 @@ public partial class LauncherWindow : Window
             if (!_platform.RequiresRegionSelectionOverlay)
             {
                 string screenshotPath = await Task.Run(() => _platform.CaptureDirectScreenshot());
-                OpenImageResultWindow(screenshotPath);
+                OpenImageResultWindow(screenshotPath, returnToLauncher);
                 return;
             }
 
@@ -70,7 +130,7 @@ public partial class LauncherWindow : Window
 
                 if (isAlreadyCroppedFragment)
                 {
-                    OpenImageResultWindow(screenshotPath);
+                    OpenImageResultWindow(screenshotPath, returnToLauncher);
                     return;
                 }
 
@@ -83,7 +143,10 @@ public partial class LauncherWindow : Window
 
             if (captureWindows.Count == 0)
             {
-                ShowAndFocus();
+                if (returnToLauncher)
+                {
+                    ShowAndFocus();
+                }
                 return;
             }
 
@@ -93,7 +156,7 @@ public partial class LauncherWindow : Window
                 win.Closed += (_, _) =>
                 {
                     openCount--;
-                    if (openCount <= 0)
+                    if (openCount <= 0 && returnToLauncher)
                     {
                         ShowAndFocus();
                     }
@@ -102,7 +165,10 @@ public partial class LauncherWindow : Window
         }
         catch (OperationCanceledException)
         {
-            ShowAndFocus();
+            if (returnToLauncher)
+            {
+                ShowAndFocus();
+            }
             StatusText.Text = "Снимок экрана отменён.";
         }
         catch (Exception ex)
@@ -112,7 +178,12 @@ public partial class LauncherWindow : Window
         }
     }
 
-    private async void OnPasteClipboardClick(object? sender, RoutedEventArgs e)
+    private void OnPasteClipboardClick(object? sender, RoutedEventArgs e)
+    {
+        _ = RunPasteClipboardAsync(returnToLauncher: true);
+    }
+
+    private async Task RunPasteClipboardAsync(bool returnToLauncher)
     {
         StatusText.Text = string.Empty;
         try
@@ -121,6 +192,10 @@ public partial class LauncherWindow : Window
             if (string.IsNullOrEmpty(imagePath))
             {
                 StatusText.Text = "В буфере обмена нет изображения.";
+                if (!returnToLauncher)
+                {
+                    ShowAndFocus();
+                }
                 return;
             }
 
@@ -132,12 +207,21 @@ public partial class LauncherWindow : Window
             {
                 DataContext = vm
             };
-            await dialog.ShowDialog(this);
-            UpdateSubtitle();
+            if (IsVisible && returnToLauncher)
+            {
+                await dialog.ShowDialog(this);
+                UpdateSubtitle();
+            }
+            else
+            {
+                dialog.Closed += (_, _) => UpdateSubtitle();
+                dialog.Show();
+            }
         }
         catch (Exception ex)
         {
             StatusText.Text = ex.Message;
+            ShowAndFocus();
         }
     }
 
@@ -231,7 +315,7 @@ sys.exit(2)
         return process.ExitCode == 0;
     }
 
-    private void OpenImageResultWindow(string imagePath)
+    private void OpenImageResultWindow(string imagePath, bool returnToLauncher)
     {
         var vm = new SecondWindowViewModel();
         vm.ImageCropper.ImageCropperFromBindingPath = imagePath;
@@ -244,12 +328,20 @@ sys.exit(2)
         dialog.Closed += (_, _) =>
         {
             UpdateSubtitle();
-            ShowAndFocus();
+            if (returnToLauncher)
+            {
+                ShowAndFocus();
+            }
         };
         dialog.Show();
     }
 
-    private async void OnOpenImageClick(object? sender, RoutedEventArgs e)
+    private void OnOpenImageClick(object? sender, RoutedEventArgs e)
+    {
+        _ = RunOpenImageAsync();
+    }
+
+    private async Task RunOpenImageAsync()
     {
         StatusText.Text = string.Empty;
         try
@@ -296,7 +388,12 @@ sys.exit(2)
         }
     }
 
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private void OnSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        _ = RunSettingsAsync();
+    }
+
+    private async Task RunSettingsAsync()
     {
         StatusText.Text = string.Empty;
         var vm = new SecondWindowViewModel();
@@ -312,12 +409,21 @@ sys.exit(2)
 
     private void OnExitClick(object? sender, RoutedEventArgs e)
     {
-        Close();
+        if (Application.Current is App app)
+        {
+            app.ExitApplication();
+        }
+        else
+        {
+            AllowExit();
+            Close();
+        }
     }
 
-    private void ShowAndFocus()
+    public void ShowAndFocus()
     {
         Show();
+        WindowState = WindowState.Normal;
         Activate();
     }
 }

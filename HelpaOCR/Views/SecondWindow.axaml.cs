@@ -3,6 +3,7 @@ using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.ReactiveUI;
 using HelpaOCR.ViewModels;
@@ -18,6 +19,14 @@ public partial class SecondWindow : ReactiveWindow<SecondWindowViewModel>
     public SecondWindow()
     {
         InitializeComponent();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
         DataContextChanged += (s, e) =>
         {
             if (DataContext is SecondWindowViewModel viewModel)
