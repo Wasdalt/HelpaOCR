@@ -325,18 +325,17 @@ namespace ProjectX.ViewModels.Page;
 
 public class SettingsKey : ViewModelBase
 {
-    private List<Key> _pressedKeys;
+    private HashSet<Key> _pressedKeys; // Хранит зажатые клавиши
     private bool _isRecordingKeys;
+    private bool _isCombinationComplete; // Флаг для завершения комбинации
     private string _launchKeyCombination;
-
-    private const string PlaceholderText = "Нажмите комбинацию...";
 
     public string LaunchKeyCombination
     {
-        get => string.IsNullOrEmpty(_launchKeyCombination) ? PlaceholderText : _launchKeyCombination;
+        get => string.IsNullOrEmpty(_launchKeyCombination) ? string.Empty : _launchKeyCombination;
         set
         {
-            var newValue = string.IsNullOrEmpty(value) || value == PlaceholderText ? string.Empty : value;
+            var newValue = string.IsNullOrEmpty(value) ? string.Empty : value;
             this.RaiseAndSetIfChanged(ref _launchKeyCombination, newValue);
         }
     }
@@ -345,25 +344,20 @@ public class SettingsKey : ViewModelBase
 
     public SettingsKey()
     {
-        _pressedKeys = new List<Key>();
+        _pressedKeys = new HashSet<Key>();
         _isRecordingKeys = false;
+        _isCombinationComplete = false; // Инициализация флага
         _launchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
 
-        // Initialize the ClearKeyCombinationCommand
         ClearKeyCombinationCommand = ReactiveCommand.Create(ClearKeyCombination);
-
-        if (string.IsNullOrEmpty(_launchKeyCombination))
-        {
-            _launchKeyCombination = PlaceholderText;
-        }
     }
 
     public void OnTextBoxGotFocus()
     {
         _isRecordingKeys = true;
+        _isCombinationComplete = false; // Сбрасываем флаг при начале записи
 
-        // Clear the placeholder text when starting to record keys
-        if (_launchKeyCombination == PlaceholderText)
+        if (string.IsNullOrEmpty(_launchKeyCombination))
         {
             _launchKeyCombination = string.Empty;
         }
@@ -371,95 +365,105 @@ public class SettingsKey : ViewModelBase
 
     public void OnTextBoxLostFocus()
     {
-        _isRecordingKeys = false;
-
-        // If no keys were recorded, reset to placeholder text
-        if (string.IsNullOrEmpty(_launchKeyCombination))
+        if (!_isCombinationComplete)
         {
-            _launchKeyCombination = PlaceholderText;
+            ResetKeyRecording(); // Если комбинация не завершена, сбрасываем
         }
+        // Если комбинация завершена, фокус потерян, но комбинация не сбрасывается
     }
 
     public void OnTextBoxKeyDown(KeyEventArgs e)
     {
-        if (_isRecordingKeys)
+        if (_isRecordingKeys && !_isCombinationComplete)
         {
-            e.Handled = true; // Prevent default handling of the key event
+            e.Handled = true; // Предотвращаем стандартное поведение клавиш
 
-            if (e.Key == Key.Escape) // Allow user to cancel the recording
-            {
-                _isRecordingKeys = false;
-                _pressedKeys.Clear();
-                LaunchKeyCombination = string.Empty;
+            if (_pressedKeys.Contains(e.Key))
                 return;
-            }
 
-            // Ensure the first key is a modifier (Shift, Alt, Ctrl)
+            // Проверяем, является ли клавиша модификатором
             if (_pressedKeys.Count == 0 && !IsModifierKey(e.Key))
             {
-                return; // Ignore non-modifier keys if no keys have been recorded yet
+                return; // Игнорируем, если первая клавиша не модификатор
             }
 
-            // If a new modifier key is pressed and we have reached the limit, restart the combination
-            if (_pressedKeys.Count >= 3 && IsModifierKey(e.Key))
+            _pressedKeys.Add(e.Key);
+            UpdateKeyCombination();
+
+            if (_pressedKeys.Count == 3)
             {
-                _pressedKeys.Clear();
-            }
-
-            // Add the key to the list of pressed keys
-            if (!_pressedKeys.Contains(e.Key))
-            {
-                _pressedKeys.Add(e.Key);
-            }
-
-            // Build the combination string
-            var keyCombinationBuilder = new StringBuilder();
-
-            // Append the keys dynamically
-            foreach (var key in _pressedKeys)
-            {
-                if (keyCombinationBuilder.Length > 0)
-                {
-                    keyCombinationBuilder.Append(" + ");
-                }
-
-                keyCombinationBuilder.Append(key.ToString());
-            }
-
-            LaunchKeyCombination = keyCombinationBuilder.ToString();
-
-            // Stop recording if more than 3 keys are pressed and not a new modifier key
-            if (_pressedKeys.Count >= 3 && !IsModifierKey(e.Key))
-            {
-                _isRecordingKeys = false;
+                // Фиксируем комбинацию после 3 клавиш и останавливаем запись
+                _isCombinationComplete = true;
+                _isRecordingKeys = false; // Останавливаем запись
             }
         }
+    }
+
+    public void OnTextBoxKeyUp(KeyEventArgs e)
+    {
+        if (_isCombinationComplete)
+        {
+            return; // Игнорируем отпускание клавиш, если комбинация завершена
+        }
+
+        if (_pressedKeys.Contains(e.Key))
+        {
+            _pressedKeys.Remove(e.Key);
+            UpdateKeyCombination();
+        }
+
+        if (_pressedKeys.Count == 0 && !string.IsNullOrEmpty(LaunchKeyCombination))
+        {
+            SaveKeyCombination();
+        }
+    }
+
+    private void UpdateKeyCombination()
+    {
+        var keyCombinationBuilder = new StringBuilder();
+
+        foreach (var key in _pressedKeys)
+        {
+            if (keyCombinationBuilder.Length > 0)
+            {
+                keyCombinationBuilder.Append(" + ");
+            }
+
+            keyCombinationBuilder.Append(key.ToString());
+        }
+
+        LaunchKeyCombination = keyCombinationBuilder.ToString();
     }
 
     public void ResetKeyRecording()
     {
         _pressedKeys.Clear();
         _isRecordingKeys = false;
+        _isCombinationComplete = false; // Сбрасываем флаг завершения комбинации
         LaunchKeyCombination = string.Empty;
-    }
-
-    private bool IsModifierKey(Key key)
-    {
-        return key == Key.LeftShift || key == Key.RightShift ||
-               key == Key.LeftCtrl || key == Key.RightCtrl ||
-               key == Key.LeftAlt || key == Key.RightAlt;
     }
 
     public void SaveKeyCombination()
     {
-        AppConfig.Instance.SetLaunchKeyCombination(_launchKeyCombination);
+            AppConfig.Instance.SetLaunchKeyCombination(_launchKeyCombination);
+            // Если нужно, можно обновить TextBox на основе сохраненного значения
+            LaunchKeyCombination = AppConfig.Instance.LaunchKeyCombination;
     }
 
     private void ClearKeyCombination()
     {
         ResetKeyRecording();
     }
+
+    // Метод для проверки, является ли клавиша модификатором
+    private bool IsModifierKey(Key key)
+    {
+        return key == Key.LeftShift || key == Key.RightShift ||
+               key == Key.LeftCtrl || key == Key.RightCtrl ||
+               key == Key.LeftAlt || key == Key.RightAlt;
+    }
 }
+
 
 
 public class SettingsOcr : ViewModelBase
@@ -502,8 +506,8 @@ public class SettingsOcr : ViewModelBase
 
     public SettingsOcr()
     {
-        AvailableOcrEngines = Enum.GetValues(typeof(OCREngine)).Cast<OCREngine>().ToList();
-        SelectedOcrEngine = AvailableOcrEngines.FirstOrDefault();
+        AvailableOcrEngines = new List<OCREngine> { OCREngine.TesseractOCR };
+        SelectedOcrEngine = OCREngine.TesseractOCR;
     }
 
     private void UpdateLanguageOptions()
@@ -528,7 +532,9 @@ public class SettingsOcr : ViewModelBase
     {
         var config = AppConfig.Instance;
         SelectedOcrEngine = config.OCREngine;
-        SelectedLanguage = config.OCRLanguage;
+        SelectedLanguage = AvailableLanguages.Contains(config.OCRLanguage)
+            ? config.OCRLanguage
+            : "eng+rus";
     }
 
     public void SaveConfig()
@@ -557,16 +563,33 @@ public class SecondWindowViewModel : PageViewModelBase
     public ReactiveCommand<Unit, Unit> SaveToMyDocumentsCommand { get; set; } = null!;
     public ReactiveCommand<Unit, Unit> CopyTextToClipboardCommand { get; set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveConfigCommand { get; set; } = null!;
-    
     public ReactiveCommand<Unit, Unit> ClearKeyCombinationCommand { get; set; } = null!;
+    public ReactiveCommand<Unit, Unit> ShowOcrTabCommand { get; set; } = null!;
+    public ReactiveCommand<Unit, Unit> ShowImageTabCommand { get; set; } = null!;
+    public ReactiveCommand<Unit, Unit> ShowSettingsTabCommand { get; set; } = null!;
+    public ReactiveCommand<Unit, Unit> RetryOcrCommand { get; set; } = null!;
 
     private bool _isBusy;
+    private string _statusMessage = string.Empty;
+    private string _activeTab = string.Empty;
 
     public bool IsBusy
     {
         get => _isBusy;
         set => this.RaiseAndSetIfChanged(ref _isBusy, value);
     }
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
+    }
+
+    public bool HasImage => !string.IsNullOrEmpty(ImageCropper.ImageCropperFromBindingPath);
+
+    public bool IsOcrTab => _activeTab == "OCR";
+    public bool IsImageTab => _activeTab == "Image";
+    public bool IsSettingsTab => _activeTab == "Settings";
 
     public SecondWindowViewModel()
     {
@@ -594,6 +617,10 @@ public class SecondWindowViewModel : PageViewModelBase
         CopyTextToClipboardCommand = ReactiveCommand.CreateFromTask(CopyTextToClipboardAsync);
         SaveConfigCommand = ReactiveCommand.Create(SaveConfig);
         ClearKeyCombinationCommand = KeySettings.ClearKeyCombinationCommand;
+        ShowOcrTabCommand = ReactiveCommand.Create(() => NavigateToPage<OCRPage>());
+        ShowImageTabCommand = ReactiveCommand.Create(() => NavigateToPage<RealizationSaveImage.SaveImagePage>());
+        ShowSettingsTabCommand = ReactiveCommand.Create(() => NavigateToPage<SettingsPage>());
+        RetryOcrCommand = ReactiveCommand.CreateFromTask(StartOcRecognition);
     }
 
     private void LoadConfig()
@@ -604,8 +631,15 @@ public class SecondWindowViewModel : PageViewModelBase
 
     private void SaveConfig()
     {
+        string previousLanguage = AppConfig.Instance.OCRLanguage;
         OcrSettings.SaveConfig();
         KeySettings.SaveKeyCombination();
+        if (HasImage && !string.Equals(previousLanguage, AppConfig.Instance.OCRLanguage, StringComparison.Ordinal))
+        {
+            ImageCropper.Text = string.Empty;
+            _ = StartOcRecognition();
+        }
+        StatusMessage = "Настройки сохранены.";
     }
 
     private async Task SaveFileAsync()
@@ -627,22 +661,20 @@ public class SecondWindowViewModel : PageViewModelBase
     private Task SaveToMyPicturesAsync()
     {
         if (ImageCropper.ImageCropperFromBindingPath != null)
+        {
             _fileSaveService.SaveToMyPictures(ImageCropper.ImageCropperFromBindingPath);
+            StatusMessage = "Изображение сохранено в «Изображения».";
+        }
         return Task.CompletedTask;
     }
 
     private async Task SaveTextFileAsync()
     {
         var result = await ShowSaveTextFileDialog.Handle(Unit.Default);
-        if (!string.IsNullOrEmpty(result))
+        if (!string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(ImageCropper.Text))
         {
-            string filePath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                Path.GetFileName(result));
-            if (!string.IsNullOrEmpty(ImageCropper.Text))
-            {
-                File.WriteAllText(filePath, ImageCropper.Text);
-            }
+            File.WriteAllText(result, ImageCropper.Text);
+            StatusMessage = $"Сохранено: {Path.GetFileName(result)}";
         }
     }
 
@@ -654,21 +686,27 @@ public class SecondWindowViewModel : PageViewModelBase
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 "scanned_text.txt");
             File.WriteAllText(filePath, ImageCropper.Text);
+            StatusMessage = "Сохранено в Документы/scanned_text.txt";
         }
 
         return Task.CompletedTask;
     }
 
 
-    private Task CopyTextToClipboardAsync()
+    private async Task CopyTextToClipboardAsync()
     {
         if (!string.IsNullOrEmpty(ImageCropper.Text))
         {
-            var clipboard = ScreenManager.Instance.MainWindow.Clipboard;
-            clipboard?.SetTextAsync(ImageCropper.Text);
+            var topLevel = Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                ? desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow
+                : null;
+            if (topLevel?.Clipboard != null)
+            {
+                await topLevel.Clipboard.SetTextAsync(ImageCropper.Text);
+                StatusMessage = "Текст скопирован в буфер обмена.";
+            }
         }
-
-        return Task.CompletedTask;
     }
 
     public void SubscribeToEvents(SecondWindow window)
@@ -682,17 +720,31 @@ public class SecondWindowViewModel : PageViewModelBase
 
     public new void NavigateToPage<T>() where T : IPage, new()
     {
+        StatusMessage = string.Empty;
         CurrentPage = _pageFactory.CreatePage<T>();
 
         if (typeof(T) == typeof(OCRPage))
         {
-            StartOcRecognition();
+            _activeTab = "OCR";
+            if (HasImage && string.IsNullOrWhiteSpace(ImageCropper.Text))
+            {
+                _ = StartOcRecognition();
+            }
         }
-
-        if (typeof(T) == typeof(SettingsPage))
+        else if (typeof(T) == typeof(RealizationSaveImage.SaveImagePage))
         {
+            _activeTab = "Image";
+        }
+        else if (typeof(T) == typeof(SettingsPage))
+        {
+            _activeTab = "Settings";
             LoadConfig();
         }
+
+        this.RaisePropertyChanged(nameof(HasImage));
+        this.RaisePropertyChanged(nameof(IsOcrTab));
+        this.RaisePropertyChanged(nameof(IsImageTab));
+        this.RaisePropertyChanged(nameof(IsSettingsTab));
     }
 
     private async Task StartOcRecognition()
@@ -705,7 +757,7 @@ public class SecondWindowViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            // Handle exception
+            ImageCropper.Text = $"Ошибка распознавания: {ex.Message}";
         }
         finally
         {

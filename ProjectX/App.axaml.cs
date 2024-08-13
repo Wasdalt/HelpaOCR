@@ -1,11 +1,14 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using ProjectX.Models;
 using ProjectX.ViewModels.Page;
+using ProjectX.ViewModels.Page.RealizationOCR;
 using ProjectX.Views;
 
 namespace ProjectX;
@@ -33,10 +36,52 @@ public class App : Application
 
         ServiceLocator.Register<IPageFactory>(new PageFactory());
         _platform = PlatformFactory.CreatePlatform();
-        _platform.CreateWindowsAsync();
 
         // Загружаем конфиг, но не изменяем его
         AppConfig config = AppConfig.Instance;
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            bool immediateCapture = desktop.Args?.Any(a =>
+                string.Equals(a, "--capture", StringComparison.OrdinalIgnoreCase)) ?? false;
+
+            if (immediateCapture)
+            {
+                if (!_platform.RequiresRegionSelectionOverlay)
+                {
+                    try
+                    {
+                        string screenshotPath = _platform.CaptureDirectScreenshot();
+                        var vm = new SecondWindowViewModel();
+                        vm.ImageCropper.ImageCropperFromBindingPath = screenshotPath;
+                        vm.NavigateToPage<OCRPage>();
+                        var win = new SecondWindow { DataContext = vm };
+                        desktop.MainWindow = win;
+                        win.Show();
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        ServiceLocator.ShutdownService.Shutdown();
+                        return;
+                    }
+                }
+                else
+                {
+                    var windows = _platform.CreateWindowsAsync();
+                    desktop.MainWindow = windows.FirstOrDefault();
+                }
+            }
+            else
+            {
+                var launcher = new LauncherWindow(_platform);
+                desktop.MainWindow = launcher;
+                launcher.Show();
+            }
+        }
+        else
+        {
+            _platform.CreateWindowsAsync();
+        }
 
         AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         Console.CancelKeyPress += OnCancelKeyPress;
@@ -94,12 +139,13 @@ public class AppConfig
     public string OCRLanguage { get; set; }
     public string LaunchKeyCombination { get; set; }
 
-    private const string ConfigFileName = "appconfig.json";
+    private static readonly string ConfigFileName = Path.Combine(ProjectPathProvider.CurrentDirectory, "appconfig.json");
+
 
     public AppConfig()
     {
         OCREngine = OCREngine.TesseractOCR;
-        OCRLanguage = "eng";
+        OCRLanguage = "eng+rus";
         LaunchKeyCombination = string.Empty;
     }
 
@@ -124,7 +170,22 @@ public class AppConfig
         if (File.Exists(ConfigFileName))
         {
             string json = File.ReadAllText(ConfigFileName);
-            return JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+            var cfg = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+            string normalizedLang = cfg.OCRLanguage switch
+            {
+                "ru" => "rus",
+                "en" => "eng",
+                "en+ru" or "ru+en" or "rus+eng" => "eng+rus",
+                "rus" or "eng" or "eng+rus" => cfg.OCRLanguage,
+                _ => "eng+rus"
+            };
+            if (cfg.OCREngine != OCREngine.TesseractOCR || cfg.OCRLanguage != normalizedLang)
+            {
+                cfg.OCREngine = OCREngine.TesseractOCR;
+                cfg.OCRLanguage = normalizedLang;
+                cfg.SaveConfig();
+            }
+            return cfg;
         }
         else
         {
@@ -185,7 +246,7 @@ public class AppConfig
 
     public string GetPythonScript()
     {
-        return OCREngine == OCREngine.TesseractOCR ? "main.py" : "main2.py";
+        return "main.py";
     }
 
     public void SetLaunchKeyCombination(string keyCombination)

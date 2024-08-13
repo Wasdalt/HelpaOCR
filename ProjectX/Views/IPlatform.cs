@@ -7,19 +7,19 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using DynamicData;
-using ProjectX.Models;
 using ProjectX.Models.Screen;
 using ProjectX.Models.SelectionToolCropping;
 using ProjectX.ViewModels;
 using ProjectX.ViewModels.Page;
 
-
 namespace ProjectX.Views;
 
 public interface IPlatform
 {
+    bool RequiresRegionSelectionOverlay { get; }
+    string CaptureDirectScreenshot();
     List<Window> CreateWindowsAsync();
+    List<Window> CreateWindowsFromScreenshot(string screenshotPath);
     void CleanupAsync();
 }
 
@@ -33,7 +33,19 @@ public abstract class PlatformBase : IPlatform
         ScreenshotService = ServiceLocator.Resolve<IScreenshotService<double>>();
     }
 
+    public virtual bool RequiresRegionSelectionOverlay => true;
+
+    public virtual string CaptureDirectScreenshot()
+    {
+        return ScreenshotService.CaptureScreenshot();
+    }
+
     public abstract List<Window> CreateWindowsAsync();
+
+    public virtual List<Window> CreateWindowsFromScreenshot(string screenshotPath)
+    {
+        return CreateWindowsAsync();
+    }
 
     public virtual void CleanupAsync()
     {
@@ -42,7 +54,7 @@ public abstract class PlatformBase : IPlatform
 
     protected static void AddEscKeyCloseHandler(Window window)
     {
-        window.KeyDown += (sender, e) =>
+        window.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
             {
@@ -50,20 +62,84 @@ public abstract class PlatformBase : IPlatform
             }
         };
     }
+
+    protected List<Window> CreatePerScreenWindows(bool cropScreens, string? preCapturedPath = null)
+    {
+        ViewModels.Clear();
+        var allScreens = ScreenManager.Instance.GetAllScreens();
+        var windows = new List<Window>();
+
+        if (string.IsNullOrEmpty(preCapturedPath))
+        {
+            ScreenshotService.CaptureScreenshot();
+        }
+
+        foreach (var screen in allScreens)
+        {
+            var viewModel = new MainWindowViewModel();
+            ViewModels.Add(viewModel);
+
+            var window = new MainWindow
+            {
+                DataContext = viewModel,
+                Width = screen.Bounds.Width / screen.Scaling,
+                Height = screen.Bounds.Height / screen.Scaling,
+                Position = screen.Bounds.Position,
+                WindowState = WindowState.FullScreen
+            };
+
+            viewModel.PointerEventHandler = new PointerEventHandler<MainWindowViewModel>(viewModel, ViewModels);
+
+            window.Closed += (_, _) =>
+            {
+                foreach (var w in windows.Where(w => w != window))
+                {
+                    w.Close();
+                }
+            };
+
+            AddEscKeyCloseHandler(window);
+            windows.Add(window);
+        }
+
+        if (cropScreens)
+        {
+            for (int i = 0; i < allScreens.Count; i++)
+            {
+                var screen = allScreens[i];
+                var pathImage = ScreenshotCropper.CropScreenshot(
+                    screen.Bounds.X,
+                    screen.Bounds.Y,
+                    screen.Bounds.Width,
+                    screen.Bounds.Height);
+
+                if (!string.IsNullOrEmpty(pathImage))
+                {
+                    ViewModels[i].ImageWindow.ImageFromBinding = new Bitmap(pathImage);
+                    ViewModels[i].ImageWindow.ImageFromBindingPath = pathImage;
+                }
+            }
+        }
+
+        foreach (var win in windows)
+        {
+            win.Show();
+        }
+
+        return windows;
+    }
 }
 
 public class WindowsPlatform : PlatformBase
 {
     public override List<Window> CreateWindowsAsync()
     {
-        var mainWindow = ScreenManager.Instance.MainWindow;
+        ViewModels.Clear();
+        var mainWindow = new MainWindow();
         var allScreens = ScreenManager.Instance.GetAllScreens();
-        var mainScreen = allScreens.FirstOrDefault(s => s.Bounds.X <= 0 && s.Bounds.Y <= 0);
-
-        if (mainScreen == null)
-        {
-            throw new InvalidOperationException("Main screen not found.");
-        }
+        var primaryScreen = allScreens.FirstOrDefault(s => s.IsPrimary)
+            ?? allScreens.FirstOrDefault()
+            ?? throw new InvalidOperationException("Main screen not found.");
 
         var combinedBounds = new PixelRect(0, 0, 0, 0);
         foreach (var screen in allScreens)
@@ -73,9 +149,10 @@ public class WindowsPlatform : PlatformBase
 
         var viewModel = new MainWindowViewModel();
         ViewModels.Add(viewModel);
+
         mainWindow.DataContext = viewModel;
-        mainWindow.Width = combinedBounds.Width / mainScreen.PixelDensity;
-        mainWindow.Height = combinedBounds.Height / mainScreen.PixelDensity;
+        mainWindow.Width = combinedBounds.Width / primaryScreen.Scaling;
+        mainWindow.Height = combinedBounds.Height / primaryScreen.Scaling;
         mainWindow.Position = new PixelPoint(combinedBounds.X, combinedBounds.Y);
         mainWindow.Topmost = true;
         mainWindow.ExtendClientAreaToDecorationsHint = true;
@@ -89,10 +166,9 @@ public class WindowsPlatform : PlatformBase
             combinedBounds.X,
             combinedBounds.Y,
             combinedBounds.Width,
-            combinedBounds.Height
-        );
+            combinedBounds.Height);
 
-        viewModel.ImageWindow.ImageFromBindingPath = screenshotPath; 
+        viewModel.ImageWindow.ImageFromBindingPath = screenshotPath;
         viewModel.ImageWindow.ImageFromBinding = new Bitmap(screenshotPath);
 
         mainWindow.Show();
@@ -103,64 +179,23 @@ public class WindowsPlatform : PlatformBase
 
 public class LinuxPlatform : PlatformBase
 {
-    public override List<Window> CreateWindowsAsync()
+    private readonly bool _requiresRegionSelectionOverlay;
+
+    public LinuxPlatform(bool requiresRegionSelectionOverlay = true)
     {
-        var allScreens = ScreenManager.Instance.GetAllScreens();
-        var windows = new List<Window>();
-
-        ScreenshotService.CaptureScreenshot();
-
-        foreach (var screen in allScreens)
-        {
-            var viewModel = new MainWindowViewModel();
-            ViewModels.Add(viewModel);
-
-            var window = CreateWindow(viewModel);
-            window.Width = screen.Bounds.Width;
-            window.Height = screen.Bounds.Height;
-            window.Position = screen.Bounds.Position;
-            window.WindowState = WindowState.FullScreen;
-
-            viewModel.PointerEventHandler = new PointerEventHandler<MainWindowViewModel>(viewModel, ViewModels);
-
-            window.Closed += (sender, args) =>
-            {
-                foreach (var w in windows.Where(w => w != window))
-                {
-                    w.Close();
-                }
-            };
-
-            AddEscKeyCloseHandler(window);
-            windows.Add(window);
-        }
-
-        foreach (var screen in allScreens)
-        {
-            var pathImage = ScreenshotCropper.CropScreenshot(screen.Bounds.X,
-                screen.Bounds.Y,
-                screen.Bounds.Width, screen.Bounds.Height);
-
-            var viewModel = ViewModels[allScreens.IndexOf(screen)];
-            viewModel.ImageWindow.ImageFromBinding = new Bitmap(pathImage);
-            viewModel.ImageWindow.ImageFromBindingPath = pathImage;
-        }
-
-        foreach (var win in windows)
-        {
-            win.Show();
-        }
-
-        return windows;
+        _requiresRegionSelectionOverlay = requiresRegionSelectionOverlay;
     }
 
-    public Window CreateWindow<TViewModel>(TViewModel viewModel) where TViewModel : ViewModelBase
+    public override bool RequiresRegionSelectionOverlay => _requiresRegionSelectionOverlay;
+
+    public override List<Window> CreateWindowsAsync()
     {
-        var window = new MainWindow
-        {
-            DataContext = viewModel
-        };
-        return window;
+        return CreatePerScreenWindows(cropScreens: true);
+    }
+
+    public override List<Window> CreateWindowsFromScreenshot(string screenshotPath)
+    {
+        return CreatePerScreenWindows(cropScreens: true, preCapturedPath: screenshotPath);
     }
 }
 
@@ -168,14 +203,18 @@ public class MacPlatform : PlatformBase
 {
     public override List<Window> CreateWindowsAsync()
     {
-        throw new NotImplementedException();
-        // добавить код из файла 10
+        return CreatePerScreenWindows(cropScreens: true);
+    }
+
+    public override List<Window> CreateWindowsFromScreenshot(string screenshotPath)
+    {
+        return CreatePerScreenWindows(cropScreens: true, preCapturedPath: screenshotPath);
     }
 }
 
 public static class PlatformFactory
 {
-    private static readonly Lazy<IPlatform> Platform = new(() => CreatePlatformInternal());
+    private static readonly Lazy<IPlatform> Platform = new(CreatePlatformInternal);
 
     public static IPlatform CreatePlatform()
     {
@@ -193,18 +232,18 @@ public static class PlatformFactory
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
+            ServiceLocator.Register<IVirtualEnvActivator>(new LinuxVirtualEnvActivator());
             var waylandDisplay = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY");
-            if (waylandDisplay != null && IsGnome())
+            if (!string.IsNullOrEmpty(waylandDisplay))
             {
-                ServiceLocator.Register<IVirtualEnvActivator>(new LinuxVirtualEnvActivator());
                 ServiceLocator.Register<IScreenshotService<double>>(new GnomeWaylandScreenshotService());
-                return new LinuxPlatform();
+                return new LinuxPlatform(requiresRegionSelectionOverlay: true);
             }
-            else if (Environment.GetEnvironmentVariable("DISPLAY") != null)
+
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
             {
-                ServiceLocator.Register<IVirtualEnvActivator>(new LinuxVirtualEnvActivator());
-                ServiceLocator.Register<IScreenshotService<double>>(new GnomeWaylandScreenshotService());
-                return new LinuxPlatform();
+                ServiceLocator.Register<IScreenshotService<double>>(new GnomeX11ScreenshotService());
+                return new LinuxPlatform(requiresRegionSelectionOverlay: true);
             }
         }
 
@@ -216,11 +255,5 @@ public static class PlatformFactory
         }
 
         throw new PlatformNotSupportedException("Unsupported platform or environment.");
-    }
-
-
-    private static bool IsGnome()
-    {
-        return Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")?.Contains("GNOME") ?? false;
     }
 }

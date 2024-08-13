@@ -10,25 +10,6 @@
     xmlns:page="clr-namespace:ProjectX.ViewModels.Page"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Styles>
-        <!--  PointerOver State  -->
-        <!-- <Style Selector="TextBlock.qq"> -->
-        <!--     <Setter Property="Foreground" Value="Red" /> -->
-        <!-- </Style> -->
-        <!-- <Styles> -->
-        <!--     <Style Selector="Border:pointerover"> -->
-        <!--         <Setter Property="Background" Value="Red" /> -->
-        <!--     </Style> -->
-        <!--    -->
-        <!--     <Style Selector="Border:pressed"> -->
-        <!--         <Setter Property="Background" Value="Red" /> -->
-        <!--     </Style> -->
-        <!--     <Style Selector="Border"> -->
-        <!--         <Setter Property="Background" Value="Red" /> -->
-        <!--     </Style> -->
-        <!-- </Styles> -->
-        <!--  Default State  -->
-
-
         <Style Selector="TextBox:pointerover">
             <Setter Property="Background" Value="Transparent" />
         </Style>
@@ -37,30 +18,17 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <!--  Default State  -->
         <Style Selector="TextBox.transparent">
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <!--  Hover State  -->
         <Style Selector="TextBox.transparent:pointerover">
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <!--  Focused State  -->
         <Style Selector="TextBox.transparent:focused">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <!-- <Style Selector="Border:pointerover"> -->
-        <!--     <Setter Property="Background" Value="Red" /> -->
-        <!-- </Style> -->
-        <!--    -->
-        <!-- <Style Selector="Border:pressed"> -->
-        <!--     <Setter Property="Background" Value="Red" /> -->
-        <!-- </Style> -->
-        <!-- <Style Selector="Border"> -->
-        <!--     <Setter Property="Background" Value="Red" /> -->
-        <!-- </Style> -->
     </UserControl.Styles>
     <Grid
         Background="#171717"
@@ -78,7 +46,7 @@
                 BorderThickness="3"
                 CornerRadius="3">
                 <TextBox
-                    FontSize="16"
+                    FontSize="18"
                     Text="{Binding ImageCropper.Text}"
                     TextWrapping="Wrap">
                     <TextBox.Styles>
@@ -94,49 +62,66 @@
                         </Style>
                     </TextBox.Styles>
                 </TextBox>
-
             </Border>
-
         </Grid>
 
-        <StackPanel
+        <Grid
+            ColumnDefinitions="Auto, *, Auto"
             Grid.Column="1"
             Grid.ColumnSpan="3"
-            Grid.Row="3"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="10">
-            <!-- <TextBlock Classes="gg" Text="wefwe" /> -->
-            <!-- <TextBlock Classes="qq" Text="wefwe" /> -->
+            Grid.Row="3">
             <Button
                 Background="#FF393939"
-                Command="{Binding CopyTextToClipboardCommand}"
-                Content="Копировать"
-                FontSize="16"
-                Foreground="#FFE8E8E8" />
-            <Button
-                Command="{Binding OpenSaveTextFileCommand}"
-                Content="Сохранить как..."
+                Command="{Binding ShowImageTabCommand}"
+                Content="Изображение"
                 FontSize="16"
                 Foreground="#FFE8E8E8"
-                Theme="{StaticResource EllipseButton}" />
-            <Button
-                Background="#FF393939"
-                Command="{Binding SaveToMyDocumentsCommand}"
-                Content="Сохранить"
-                FontSize="16"
-                Foreground="#FFE8E8E8" />
-        </StackPanel>
+                Grid.Column="0"
+                IsVisible="{Binding HasImage}" />
 
-        <TextBlock
-            FontSize="24"
-            Foreground="White"
+            <StackPanel
+                Grid.Column="2"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="10">
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding CopyTextToClipboardCommand}"
+                    Content="Копировать"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding OpenSaveTextFileCommand}"
+                    Content="Сохранить как..."
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding SaveToMyDocumentsCommand}"
+                    Content="Сохранить"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
             Grid.Column="1"
             Grid.ColumnSpan="3"
             Grid.Row="1"
-            HorizontalAlignment="Center"
-            IsVisible="{Binding IsBusy}"
-            Text="Загрузка..."
-            VerticalAlignment="Center" />
+            IsVisible="{Binding IsBusy}">
+            <Border
+                Background="#252526"
+                BorderBrush="#FF565656"
+                BorderThickness="3"
+                CornerRadius="3">
+                <TextBlock
+                    FontSize="24"
+                    Foreground="White"
+                    HorizontalAlignment="Center"
+                    Text="Загрузка..."
+                    VerticalAlignment="Center" />
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -1,9 +1,10 @@
 <Window
-    Background="Aqua"
+    Background="#171717"
     Height="450"
+    Icon="/Assets/avalonia-logo.ico"
     MinHeight="370"
     MinWidth="625"
-    Title="HelpaOCR_alfa_ProjectX_w2"
+    Title="HelpaOCR"
     Width="650"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d"

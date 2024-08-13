@@ -1,7 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net8.0</TargetFramework>
+        <AssemblyName>HelpaOCR</AssemblyName>
+        <Product>HelpaOCR</Product>
         <Nullable>enable</Nullable>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -10,6 +12,8 @@
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**"/>
+        <None Include="ScriptPy\main.py" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="ScriptPy\requirements.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

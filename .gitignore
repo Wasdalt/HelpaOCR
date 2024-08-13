@@ -1,0 +1,21 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.DotSettings.user
+
+# Python virtual environment & cache
+**/.venv/
+**/__pycache__/
+*.py[cod]
+
+# IDE / OS
+.idea/
+.vscode/.ropeproject
+.DS_Store
+
+# Runtime config & temporary captures
+appconfig.json
+ProjectX/Assets/screenshot*.png
+ProjectX/Assets/screenshot*.bmp
+ProjectX/Assets/clipboard_*.png

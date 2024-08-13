@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using ProjectX.Models;
 using ProjectX.Views;
 
@@ -9,10 +10,19 @@ public static class PythonScriptExecutor
 {
     public static string CaptureScannerText(string imagePath)
     {
+        var config = AppConfig.Instance;
+        var scriptName = config.GetPythonScript();
+        var scriptFullPath = Path.Combine(ProjectPathProvider.RecognitionCodeDirectory, scriptName);
+
+        if (!File.Exists(scriptFullPath))
+        {
+            throw new FileNotFoundException($"OCR script not found: {scriptFullPath}");
+        }
+
         var startInfo = new ProcessStartInfo
         {
             RedirectStandardOutput = true,
-            RedirectStandardInput = true,
+            RedirectStandardInput = false,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -20,25 +30,23 @@ public static class PythonScriptExecutor
         };
 
         var activator = ServiceLocator.Resolve<IVirtualEnvActivator>();
-        var config = AppConfig.Instance;
-        var scriptPath = config.GetPythonScript();
+        activator.ActivateVirtualEnv(startInfo, imagePath, scriptFullPath);
 
-        activator.ActivateVirtualEnv(startInfo, imagePath, scriptPath);
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Не удалось запустить процесс Python для распознавания.");
 
-        using (var process = Process.Start(startInfo))
+        var output = process.StandardOutput.ReadToEnd();
+        var error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+
+        if (process.ExitCode != 0 || !string.IsNullOrWhiteSpace(error))
         {
-            if (process == null)
-                throw new Exception("Ошибка процесса");
-
-            process.WaitForExit();
-
-            var output = process.StandardOutput.ReadToEnd();
-            var error = process.StandardError.ReadToEnd();
-
-            if (!string.IsNullOrEmpty(error))
-                throw new Exception($"Ошибка: \n{error}");
-
-            return output;
+            throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(error)
+                    ? $"Python OCR завершился с кодом {process.ExitCode}."
+                    : $"Ошибка OCR:\n{error.Trim()}");
         }
+
+        return output.Trim();
     }
 }

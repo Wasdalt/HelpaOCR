@@ -36,27 +36,40 @@
                     </Image>
                 </ScrollViewer>
             </Border>
-
         </Grid>
-        <StackPanel
+
+        <Grid
+            ColumnDefinitions="Auto, *, Auto"
             Grid.Column="1"
             Grid.ColumnSpan="3"
-            Grid.Row="3"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="10">
+            Grid.Row="3">
             <Button
                 Background="#FF393939"
-                Command="{Binding OpenSaveFileCommand}"
-                Content="Сохранить как..."
+                Command="{Binding ShowOcrTabCommand}"
+                Content="Текст (OCR)"
                 FontSize="16"
-                Foreground="#FFE8E8E8" />
-            <Button
-                Background="#FF393939"
-                Command="{Binding SaveToMyPicturesCommand}"
-                Content="Сохранить"
-                FontSize="16"
-                Foreground="#FFE8E8E8" />
-        </StackPanel>
+                Foreground="#FFE8E8E8"
+                Grid.Column="0"
+                IsVisible="{Binding HasImage}" />
+
+            <StackPanel
+                Grid.Column="2"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="10">
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding OpenSaveFileCommand}"
+                    Content="Сохранить как..."
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+                <Button
+                    Background="#FF393939"
+                    Command="{Binding SaveToMyPicturesCommand}"
+                    Content="Сохранить"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

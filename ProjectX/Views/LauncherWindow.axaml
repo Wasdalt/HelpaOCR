@@ -1,0 +1,98 @@
+<Window
+    Background="#171717"
+    CanResize="False"
+    Height="385"
+    Icon="/Assets/avalonia-logo.ico"
+    Title="HelpaOCR"
+    Width="420"
+    WindowStartupLocation="CenterScreen"
+    x:Class="ProjectX.Views.LauncherWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid
+        Background="#171717"
+        ColumnDefinitions="20, *, 20"
+        RowDefinitions="20, Auto, 15, *, 10, Auto, 15">
+
+        <StackPanel
+            Grid.Column="1"
+            Grid.Row="1"
+            Spacing="4">
+            <TextBlock
+                FontSize="22"
+                FontWeight="SemiBold"
+                Foreground="Beige"
+                Text="HelpaOCR" />
+            <TextBlock
+                FontSize="13"
+                Foreground="#FFB8B8B8"
+                x:Name="SubtitleText" />
+        </StackPanel>
+
+        <Border
+            Background="#252526"
+            BorderBrush="#FF565656"
+            BorderThickness="3"
+            CornerRadius="8"
+            Grid.Column="1"
+            Grid.Row="3"
+            Padding="16">
+            <StackPanel Spacing="10" VerticalAlignment="Center">
+                <Button
+                    Background="#FF393939"
+                    Click="OnCaptureClick"
+                    Content="Сделать снимок экрана"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+
+                <Button
+                    Background="#FF393939"
+                    Click="OnPasteClipboardClick"
+                    Content="Из буфера обмена"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+
+                <Button
+                    Background="#FF393939"
+                    Click="OnOpenImageClick"
+                    Content="Открыть изображение..."
+                    FontSize="16"
+                    Foreground="#FFE8E8E8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+
+                <Button
+                    Background="#FF393939"
+                    Click="OnSettingsClick"
+                    Content="Настройки"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+
+                <Button
+                    Background="#FF393939"
+                    Click="OnExitClick"
+                    Content="Выход"
+                    FontSize="16"
+                    Foreground="#FFE8E8E8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock
+            FontSize="13"
+            Foreground="Beige"
+            Grid.Column="1"
+            Grid.Row="5"
+            MinHeight="18"
+            TextWrapping="Wrap"
+            x:Name="StatusText" />
+    </Grid>
+</Window>

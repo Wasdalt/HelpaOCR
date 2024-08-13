@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
@@ -61,6 +61,7 @@ public class MainWindowViewModel : ViewModelBase
 
     private async Task ShowOCR()
     {
+        ImageCropper.Text = string.Empty;
         await ShowWindow<SecondWindowViewModel, OCRPage>(() => ImageCropper);
     }
     
@@ -102,6 +103,8 @@ public class MainWindowViewModel : ViewModelBase
         _rectangleModel.Reset();
         PathModel.Reset(SizeWindow.Width, SizeWindow.Height);
         PointerModel.Reset();
+        ImageCropper.Text = string.Empty;
+        ImageCropper.ImageCropperFromBindingPath = null;
     }
 
     public void WindowResized(double width, double height)

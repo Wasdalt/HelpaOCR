@@ -41,4 +41,12 @@ public partial class SettingsPage : UserControl, IPage
             viewModel.KeySettings.OnTextBoxKeyDown(e);
         }
     }
+    
+    private void OnTextBoxKeyUp(object sender, KeyEventArgs e)
+    {
+        if (DataContext is SecondWindowViewModel viewModel)
+        {
+            viewModel.KeySettings.OnTextBoxKeyUp(e);
+        }
+    }
 }

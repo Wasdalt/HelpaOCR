@@ -1,13 +1,12 @@
 using System;
 using System.IO;
-using System.Threading.Tasks;
 using ProjectX.Models;
+using ProjectX.Models.SelectionToolCropping;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 
 namespace ProjectX.Views;
 
-// удалить дабл-код
 public class ScreenshotCropper
 {
     public static string CropScreenshot(int startX, int startY, int width, int height)
@@ -19,14 +18,18 @@ public class ScreenshotCropper
         {
             string inputPath = ProjectPathProvider.ImagePattern;
 
-            using (Image image = Image.Load(inputPath))
+            using Image image = Image.Load(inputPath);
+            Rectangle requested = new Rectangle(startX, startY, width, height);
+            Rectangle cropArea = Rectangle.Intersect(requested, image.Bounds);
+            if (cropArea.Width <= 0 || cropArea.Height <= 0)
             {
-                Rectangle cropArea = new Rectangle(startX, startY, width, height);
-                image.Mutate(x => x.Crop(cropArea));
-                image.Save(outputPath);
-                TemporaryImageManager.Instance.Add(outputPath);
-                return outputPath;
+                cropArea = image.Bounds;
             }
+
+            image.Mutate(x => x.Crop(cropArea));
+            image.Save(outputPath);
+            TemporaryImageManager.Instance.Add(outputPath);
+            return outputPath;
         }
         catch (Exception ex)
         {
@@ -35,7 +38,6 @@ public class ScreenshotCropper
         }
     }
 }
-
 
 public class ScreenshotCropperWindow
 {
@@ -47,14 +49,18 @@ public class ScreenshotCropperWindow
         {
             string inputPath = Path.Combine(ProjectPathProvider.AssetsDirectory, imagepath);
 
-            using (Image image = Image.Load(inputPath))
+            using Image image = Image.Load(inputPath);
+            Rectangle requested = new Rectangle(startX, startY, width, height);
+            Rectangle cropArea = Rectangle.Intersect(requested, image.Bounds);
+            if (cropArea.Width <= 0 || cropArea.Height <= 0)
             {
-                Rectangle cropArea = new Rectangle(startX, startY, width, height);
-                image.Mutate(x => x.Crop(cropArea));
-                image.Save(outputPath);
-                TemporaryImageManager.Instance.Add(outputPath);
-                return outputPath;
+                cropArea = image.Bounds;
             }
+
+            image.Mutate(x => x.Crop(cropArea));
+            image.Save(outputPath);
+            TemporaryImageManager.Instance.Add(outputPath);
+            return outputPath;
         }
         catch (Exception ex)
         {
@@ -63,31 +69,3 @@ public class ScreenshotCropperWindow
         }
     }
 }
-
-
-
-// public Bitmap CropImage(Bitmap originalImage, int startX, int startY, int width, int height)
-// {
-//     // Преобразуем Avalonia Bitmap в объект Image из SixLabors.ImageSharp
-//     using (var stream = new MemoryStream())
-//     {
-//         originalImage.Save(stream);
-//         stream.Position = 0;
-//         using (var image = Image.Load<Rgba32>(stream))
-//         {
-//             // Обрезаем изображение
-//             image.Mutate(x => x.Crop(new Rectangle(startX, startY, width, height)));
-//
-//             // Преобразуем обрезанное изображение обратно в Avalonia Bitmap
-//             using (var croppedStream = new MemoryStream())
-//             {
-//                 image.Save(croppedStream, PngFormat.Instance);
-//                 croppedStream.Position = 0;
-//                 var croppedBitmap = new Bitmap(croppedStream);
-//
-//                 // Заменяем исходное изображение обрезанным
-//                 return croppedBitmap;
-//             }
-//         }
-//     }
-// }

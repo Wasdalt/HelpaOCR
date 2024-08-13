@@ -11,18 +11,18 @@ public class ScreenManager
     private static readonly Lazy<ScreenManager> _instance = new(() => new ScreenManager());
     public static ScreenManager Instance => _instance.Value;
 
-    private readonly MainWindow _mainWindow;
+    private readonly Window _screenProbeWindow;
 
     private ScreenManager()
     {
-        _mainWindow = new MainWindow();
+        _screenProbeWindow = new Window();
     }
 
     public IReadOnlyList<Avalonia.Platform.Screen> GetAllScreens()
     {
-        if (_mainWindow.Screens.All.Any())
+        if (_screenProbeWindow.Screens.All.Any())
         {
-            return new List<Avalonia.Platform.Screen>(_mainWindow.Screens.All);
+            return new List<Avalonia.Platform.Screen>(_screenProbeWindow.Screens.All);
         }
 
         return new List<Avalonia.Platform.Screen>();
@@ -33,6 +33,5 @@ public class ScreenManager
         return GetAllScreens().FirstOrDefault(s => s.IsPrimary);
     }
 
-    public MainWindow MainWindow => _mainWindow;
+    public MainWindow MainWindow => new MainWindow();
 }
-

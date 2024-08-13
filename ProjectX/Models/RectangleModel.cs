@@ -60,7 +60,7 @@ namespace ProjectX.Models
 
         private void UpdateResults()
         {
-            _resultsModel.Results = $"{Width}x{Height}";
+            _resultsModel.Results = $"{(int)Width}x{(int)Height}";
             this.RaisePropertyChanged(nameof(HasNonZeroDimensions));
         }
 
@@ -71,6 +71,11 @@ namespace ProjectX.Models
 
         public void UpdateSizeAndPosition(double previousWidth, double previousHeight, double newWidth, double newHeight)
         {
+            if (previousWidth <= 0 || previousHeight <= 0)
+            {
+                return;
+            }
+
             Left = Left / previousWidth * newWidth;
             Top = Top / previousHeight * newHeight;
             Width = Width / previousWidth * newWidth;

@@ -1,6 +1,6 @@
 <Window
     Icon="/Assets/avalonia-logo.ico"
-    Title="HelpaOCR_alfa_ProjectX"
+    Title="HelpaOCR"
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
@@ -13,7 +13,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
-        <Image Source="{Binding ImageWindow.ImageFromBinding}" Stretch="Fill" />
+        <Image RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding ImageWindow.ImageFromBinding}" Stretch="Fill" />
         <Canvas
             Background="Transparent"
             ClipToBounds="False"
@@ -35,6 +35,9 @@
                 <TextBlock Foreground="Beige" Text="{Binding ResultsModel.Results}" />
             </StackPanel>
 
+            <!--  Первый Grid  -->
+            <Grid Background="Aqua" />
+            <!--  Второй Grid  -->
             <Grid
                 Canvas.Left="{Binding RectangleModel.Left}"
                 Canvas.Top="{Binding RectangleModel.Top}"
@@ -71,31 +74,42 @@
                             Padding="8"
                             Text="{Binding ResultsModel.Results}" />
                     </Border>
-                    <Border
-                        Background="#FF393939"
-                        CornerRadius="5"
-                        Grid.Column="4">
-                        <StackPanel
-                            ClipToBounds="False"
-                            HorizontalAlignment="Right"
-                            Orientation="Horizontal"
-                            Spacing="5">
-                            <Button Command="{Binding ShowSettingsCommand}" Padding="4">
-                                <Image Source="/Assets/settings.png" />
-                            </Button>
-                            <Button Command="{Binding ShowOCRCommand}" Padding="3">
-                                <Image Source="/Assets/text-recognising.png" />
-                            </Button>
-                            <Button Command="{Binding ShowImageCommand}" Padding="3">
-                                <Image Source="/Assets/image.png" />
-                            </Button>
-                            <Button Command="{Binding CloseCommand}" Padding="5">
-                                <Image Source="/Assets/close-cross.png" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
+
+                    <StackPanel
+                        ClipToBounds="False"
+                        Grid.Column="4"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            Background="WhiteSmoke"
+                            Command="{Binding ShowSettingsCommand}"
+                            Padding="4">
+                            <Image Source="/Assets/settings.png" />
+                        </Button>
+                        <Button
+                            Background="WhiteSmoke"
+                            Command="{Binding ShowOCRCommand}"
+                            Padding="3">
+                            <Image Source="/Assets/text-recognising.png" />
+                        </Button>
+                        <Button
+                            Background="WhiteSmoke"
+                            Command="{Binding ShowImageCommand}"
+                            Padding="3">
+                            <Image Source="/Assets/image.png" />
+                        </Button>
+                        <Button
+                            Background="WhiteSmoke"
+                            Command="{Binding CloseCommand}"
+                            Padding="5">
+                            <Image Source="/Assets/close-cross.png" />
+                        </Button>
+                    </StackPanel>
+
                 </Grid>
             </Grid>
+
         </Canvas>
     </Grid>
 </Window>

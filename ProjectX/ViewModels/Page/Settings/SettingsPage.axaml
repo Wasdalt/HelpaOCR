@@ -14,14 +14,14 @@
         ColumnDefinitions="20, 1*, 20, 1*, 20"
         RowDefinitions="20, Auto, 20, Auto, 20, 1*, Auto, 20">
 
-        <Label
-            Content="Настройки"
-            FontSize="24"
-            Foreground="Beige"
-            Grid.Column="1"
-            Grid.ColumnSpan="3"
-            Grid.Row="1"
-            HorizontalContentAlignment="Center" />
+        <!--  <Label  -->
+        <!--  Content="Настройки"  -->
+        <!--  FontSize="24"  -->
+        <!--  Foreground="Beige"  -->
+        <!--  Grid.Column="1"  -->
+        <!--  Grid.ColumnSpan="3"  -->
+        <!--  Grid.Row="1"  -->
+        <!--  HorizontalContentAlignment="Center" />  -->
         <Border
             Background="#252526"
             CornerRadius="8"
@@ -92,8 +92,10 @@
                         HorizontalAlignment="Left"
                         IsReadOnly="True"
                         KeyDown="OnTextBoxKeyDown"
+                        KeyUp="OnTextBoxKeyUp"
                         LostFocus="OnTextBoxLostFocus"
-                        Text="{Binding KeySettings.LaunchKeyCombination, Mode=TwoWay}" />
+                        Text="{Binding KeySettings.LaunchKeyCombination, Mode=TwoWay}"
+                        Watermark="Нажмите комбинацию..." />
 
                     <Button
                         Command="{Binding ClearKeyCombinationCommand}"
